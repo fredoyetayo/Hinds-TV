@@ -19,7 +19,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Intel runner: the arm64 pool is often out of capacity. The build is universal either way.
+    runs-on: macos-15-intel
     timeout-minutes: 30
     env:
       VERSION_NAME: 0.1.${{ github.run_number }}
