@@ -2,7 +2,13 @@ name: Build
 
 on:
   push:
+    # The Mac app has its own workflow (mac.yml); a Mac-only change shouldn't publish a new APK.
+    paths-ignore:
+      - 'mac/**'
+      - '.github/workflows/mac.yml'
   pull_request:
+    paths-ignore:
+      - 'mac/**'
   workflow_dispatch:
 
 permissions:

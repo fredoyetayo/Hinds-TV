@@ -1,0 +1,53 @@
+name: Mac
+
+on:
+  push:
+    paths:
+      - 'mac/**'
+      - '.github/workflows/mac.yml'
+  pull_request:
+    paths:
+      - 'mac/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write # publish the Mac build as a pre-release from main
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      VERSION_NAME: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Unit tests
+        working-directory: mac
+        run: swift test
+
+      - name: Build app and disk image
+        run: mac/scripts/package.sh "$VERSION_NAME" "${{ github.run_number }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hinds-tv-mac-${{ env.VERSION_NAME }}
+          path: |
+            mac/dist/HindsTV-mac.dmg
+            mac/dist/HindsTV-mac.zip
+
+      # A pre-release, never "latest": the Fire TV app updates itself from releases/latest and
+      # must keep finding its APK there.
+      - name: Publish pre-release (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "mac-$VERSION_NAME" mac/dist/HindsTV-mac.dmg mac/dist/HindsTV-mac.zip \
+            --title "Hinds TV for Mac $VERSION_NAME" \
+            --notes "Hinds TV for Mac. Download HindsTV-mac.dmg, open it and drag Hinds TV to Applications. First open: see mac/README.md." \
+            --prerelease --latest=false --target "$GITHUB_SHA"
