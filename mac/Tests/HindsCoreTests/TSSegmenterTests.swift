@@ -42,11 +42,14 @@ struct TSBuilder {
     }
 
     static func videoFrame(pts: Int64, key: Bool) -> [UInt8] {
-        let pes: [UInt8] = [0, 0, 1, 0xE0, 0, 0, 0x80, 0x80, 0x05] + ptsBytes(pts)
-            + [0, 0, 0, 1, 0x09, 0xF0, 0, 0, 0, 1, key ? 0x67 : 0x41, 0x42]
+        let header: [UInt8] = [0, 0, 1, 0xE0, 0, 0, 0x80, 0x80, 0x05]
+        let nal: UInt8 = key ? 0x67 : 0x41
+        let es: [UInt8] = [0, 0, 0, 1, 0x09, 0xF0, 0, 0, 0, 1, nal, 0x42]
+        let pes = header + ptsBytes(pts) + es
         var out = packet(pid: videoPID, pusi: true, payload: pes)
         for _ in 0..<3 { out += packet(pid: videoPID, pusi: false, payload: [UInt8](repeating: 0, count: 184)) }
-        out += packet(pid: audioPID, pusi: true, payload: [0, 0, 1, 0xC0, 0, 0, 0x80, 0x80, 0x05] + ptsBytes(pts))
+        let audioHeader: [UInt8] = [0, 0, 1, 0xC0, 0, 0, 0x80, 0x80, 0x05]
+        out += packet(pid: audioPID, pusi: true, payload: audioHeader + ptsBytes(pts))
         return out
     }
 

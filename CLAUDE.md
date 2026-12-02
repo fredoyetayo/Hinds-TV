@@ -112,6 +112,12 @@ hinds_hub/                     Home Assistant add-on (Python, stdlib + ffmpeg): 
                                Each recording's metadata says why it ended (`ended`: finished / stopped: by <ip, UA> /
                                gave up); GET /log returns the last 300 log lines (HA's add-on logs need the Supervisor).
                                repository.yaml at the repo root makes this repo an add-on repository.
+mac/                           Hinds TV for Mac: Swift package, macOS 13+, no third-party code (mac/README.md).
+                               HindsCore (Foundation only, tested): StalkerClient (Swift port of the portal client),
+                               PlaylistSource/M3U/XMLTV, TSSegmenter + TSRelay + LocalHLSServer (provider MPEG-TS →
+                               live HLS on 127.0.0.1, because AVPlayer only plays TS inside HLS). HindsTV: SwiftUI app
+                               (AppModel, PlayerController over one AVPlayer, split view: sections/groups, list, player).
+                               Keep its protocol behaviour in step with data/stalker/.
 ffmpeg-audio/                  Media3 FFmpeg *audio* decoder (MP2/AC3/E-AC3/DTS/TrueHD), prebuilt LGPL .so
 tools/fake-portal/             fake Stalker portal + test streams for development without a subscription
 ```
@@ -255,8 +261,12 @@ too; videos are seekable (`vod.mp4` with Range support).
 
 ## Releasing and installing on the Fire TV
 
-- **CI** (`.github/workflows/build.yml`) runs on every push: unit tests, lint, release APK.
+- **CI** (`.github/workflows/build.yml`) runs on every push except Mac-only ones: unit tests, lint, release APK.
   - On `main` it also publishes a GitHub Release with `hinds-tv.apk` (`versionCode` = run number).
+- **Mac CI** (`.github/workflows/mac.yml`, macOS runner) runs on pushes touching `mac/`: `swift test`, then
+  `mac/scripts/package.sh` builds `HindsTV-mac.dmg`. On `main` it publishes a `mac-0.1.<run>` **pre-release**
+  (never "latest": the TV's self-update and `deploy-tv.sh` read `releases/latest`). The cloud container is
+  Linux, so Swift code is only compiled and tested there.
 - **On the TV:** the app updates itself from the latest release (Update now → Install).
 - **Install over adb** from a computer on the same network (the cloud container can't reach the TV):
   `scripts/deploy-tv.sh` (latest release) or `scripts/deploy-tv.sh path/to.apk`; the TV's IP is in `$HINDS_TV`

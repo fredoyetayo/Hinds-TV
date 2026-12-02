@@ -8,8 +8,9 @@ extension Color {
     static let hindsLive = Color(red: 0xFF / 255, green: 0x5A / 255, blue: 0x4E / 255)
 }
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    var onTerminate: (() -> Void)?
+    var onTerminate: (@MainActor () -> Void)?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)

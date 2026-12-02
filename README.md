@@ -48,6 +48,12 @@ recordings (☰ → Record), which show up under VOD → Recordings and in Home 
 **Install unknown apps**. Settings → About → **Check for updates** checks straight away. From a computer,
 `scripts/deploy-tv.sh` installs the latest release over adb with no presses on the TV.
 
+## Hinds TV for Mac
+
+There is also a native Mac app (macOS 13 or later): live TV with now/next, VOD with resume, and radio, from the
+same portal or playlist. Download **HindsTV-mac.dmg** from the latest *Hinds TV for Mac* release. Install steps,
+keys and limits are in [mac/README.md](mac/README.md).
+
 ## Try it on a computer
 
 You can run the app on Windows or a Mac in Android Studio's TV emulator:
