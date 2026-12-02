@@ -208,9 +208,7 @@ public final class PlaylistSource: MediaSource, @unchecked Sendable {
     public func liveURL(_ channel: Channel) async throws -> URL { try makeURL(channel.stream) }
 
     public func guide(_ channels: [Channel]) async throws -> [String: [Programme]] {
-        lock.lock()
-        let address = guideURL ?? playlistGuideURL
-        lock.unlock()
+        let address = lock.withLock { guideURL ?? playlistGuideURL }
         guard let address, let source = URL(string: address) else { return [:] }
         var request = URLRequest(url: source)
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
@@ -225,15 +223,13 @@ public final class PlaylistSource: MediaSource, @unchecked Sendable {
     }
 
     public func videoCategories() async throws -> [ChannelGroup] {
-        lock.lock(); defer { lock.unlock() }
+        let items = lock.withLock { videoItems }
         var seen = Set<String>()
-        return videoItems.compactMap { seen.insert($0.categoryID).inserted ? ChannelGroup(id: $0.categoryID, title: $0.categoryID) : nil }
+        return items.compactMap { seen.insert($0.categoryID).inserted ? ChannelGroup(id: $0.categoryID, title: $0.categoryID) : nil }
     }
 
     public func videos(category: String, page: Int, byName: Bool, search: String) async throws -> VideoPage {
-        lock.lock()
-        var items = videoItems.filter { $0.categoryID == category || category == "*" }
-        lock.unlock()
+        var items = lock.withLock { videoItems }.filter { $0.categoryID == category || category == "*" }
         let q = search.trimmingCharacters(in: .whitespaces)
         if !q.isEmpty { items = items.filter { $0.title.localizedCaseInsensitiveContains(q) } }
         if byName { items.sort { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending } }
@@ -248,8 +244,7 @@ public final class PlaylistSource: MediaSource, @unchecked Sendable {
     public func videoURL(_ video: VideoItem, episode: Episode?) async throws -> URL { try makeURL(episode?.stream ?? video.stream) }
 
     public func radio() async throws -> [RadioStation] {
-        lock.lock(); defer { lock.unlock() }
-        return stations
+        lock.withLock { stations }
     }
 
     public func radioURLs(_ station: RadioStation) async throws -> [URL] { try [makeURL(station.stream)] }
